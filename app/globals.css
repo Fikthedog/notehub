@@ -74,6 +74,8 @@ button, a, input, textarea { transition: background .18s, color .18s; }
 .topbar-actions { display: flex; align-items: center; gap: 12px; }
 .theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 11px; border-radius: 7px; color: #53634d; font-size: 12px; }
 .theme-toggle:hover { background: #e7ecde; }
+.notification-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 11px; border-radius: 7px; color: #53634d; font-size: 12px; }
+.notification-toggle:hover, .notification-toggle.active { background: #e7ecde; color: #30452a; }
 main { max-width: 1600px; margin: auto; padding: 54px 48px 30px; }
 .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 46px; }
 h1 { font-family: 'Manrope',sans-serif; font-size: clamp(34px,3.6vw,51px); font-weight: 500; letter-spacing: -.04em; line-height: 1.18; margin: 0 0 16px; text-wrap: balance; }
@@ -186,13 +188,16 @@ html[data-theme='dark'] .class-avatar { border-color: #435145; color: #b0bea8; }
 html[data-theme='dark'] .nav-item,
 html[data-theme='dark'] .teacher-link,
 html[data-theme='dark'] .theme-toggle,
+html[data-theme='dark'] .notification-toggle,
 html[data-theme='dark'] .topic-nav { color: #b2c0ac; }
 html[data-theme='dark'] .nav-item.active,
 html[data-theme='dark'] .topic-nav.selected { background: #28352a; color: #eef4ea; }
 html[data-theme='dark'] .nav-item:hover,
 html[data-theme='dark'] .topic-nav:hover,
 html[data-theme='dark'] .teacher-link:hover,
-html[data-theme='dark'] .theme-toggle:hover { background: #222e25; }
+html[data-theme='dark'] .theme-toggle:hover,
+html[data-theme='dark'] .notification-toggle:hover,
+html[data-theme='dark'] .notification-toggle.active { background: #222e25; color: #e4eee0; }
 html[data-theme='dark'] .breadcrumb > span { color: #718073; }
 html[data-theme='dark'] .primary-button { background: #4f7d5e; }
 html[data-theme='dark'] .primary-button:hover { background: #5c916c; }
@@ -292,11 +297,11 @@ html[data-theme='dark'] .mobile-lesson-filter { color: #a8b8a0; }
   .nav-item { margin: 0; flex: 1; min-height: 44px; font-size: 12px; gap: 8px; padding: 10px; white-space: nowrap; }
   .nav-item span { margin-left: auto; }
   .main-shell { margin: 0; width: 100%; }
-  .topbar { display: block; position: absolute; top: 18px; right: 168px; z-index: 2; width: auto; height: auto; padding: 0; border: 0; }
+  .topbar { display: block; position: absolute; top: 18px; left: 168px; z-index: 2; width: auto; height: auto; padding: 0; border: 0; }
   .topbar .breadcrumb, .topbar .topbar-note, .topbar .signout-button { display: none; }
-  .topbar-actions { display: block; }
-  .theme-toggle { min-width: 42px; padding: 8px; }
-  .theme-toggle span { display: none; }
+  .topbar-actions { display: flex; gap: 1px; }
+  .theme-toggle, .notification-toggle { min-width: 42px; padding: 8px; }
+  .theme-toggle span, .notification-toggle span { display: none; }
   main { padding: 32px 22px 25px; }
   h1 { font-size: 36px; }
   .page-heading { gap: 18px; margin-bottom: 30px; }
@@ -345,6 +350,10 @@ html[data-theme='dark'] .mobile-lesson-filter { color: #a8b8a0; }
   .viewer-controls .icon-button { min-width: 38px; }
   .pager span { font-size: 11px; }
   .toast { font-size: 12px; }
+}
+@media (max-width: 380px) {
+  .topbar { left: 180px; }
+  .teacher-link { font-size: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none!important; transition: none!important; scroll-behavior: auto!important; }
