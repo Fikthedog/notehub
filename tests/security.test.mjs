@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allowedTeacher, canAttachUpload, imagePath, sanitizeKeyIdeas, validLesson } from '../lib/security.ts';
+import { allowedTeacher, canAttachUpload, canDiscardUpload, imagePath, sanitizeKeyIdeas, validLesson } from '../lib/security.ts';
 
 const teacher = 'teacher@school.edu';
 const google = { email: teacher, email_verified: true, firebase: { sign_in_provider: 'google.com' } };
@@ -54,7 +54,16 @@ test('only an unused server-recorded upload owned by the teacher can be publishe
   assert.equal(canAttachUpload(receipt,'different-teacher',image),false);
   assert.equal(canAttachUpload(receipt,'teacher-uid',image+'?modified'),false);
   assert.equal(canAttachUpload({...receipt,lessonId:'existing-lesson'},'teacher-uid',image),false);
+  assert.equal(canAttachUpload({...receipt,cleanupPending:true},'teacher-uid',image),false);
   assert.equal(canAttachUpload(undefined,'teacher-uid',image),false);
+});
+test('only an unattached upload owned by the teacher can be discarded', () => {
+  const receipt = {url:image,owner:'teacher-uid'};
+  assert.equal(canDiscardUpload(receipt,'teacher-uid',image),true);
+  assert.equal(canDiscardUpload(receipt,'different-teacher',image),false);
+  assert.equal(canDiscardUpload(receipt,'teacher-uid',image+'?modified'),false);
+  assert.equal(canDiscardUpload({...receipt,lessonId:'existing-lesson'},'teacher-uid',image),false);
+  assert.equal(canDiscardUpload(undefined,'teacher-uid',image),false);
 });
 const lesson = {title:'Quadratic functions',topic:'Calculus',curriculumLesson:'6.10',date:'2026-11-03',description:'Vertex and roots.',keyIdeas:'Connect the vertex to minimum and maximum values.',images:[image]};
 test('lesson input rejects invalid dates, external images, and oversized data', () => {

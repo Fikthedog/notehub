@@ -3,7 +3,7 @@ import { examples } from '@/lib/lessons';
 import { firestore } from '@/lib/firebase-admin';
 import { createLessonPdf, lessonPdfFilename, type PdfPhoto } from '@/lib/lesson-pdf';
 import { imagePath, validId } from '@/lib/security';
-import { configured, failure } from '@/lib/server';
+import { configured, failure, viewerAccess } from '@/lib/server';
 
 export const runtime = 'nodejs';
 
@@ -12,6 +12,8 @@ const MAX_PHOTO_BYTES = 4_000_000;
 async function pdfPhoto(url: string): Promise<PdfPhoto> {
   const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
   if (!response.ok) throw new Error('Photo download failed.');
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.startsWith('image/')) throw new Error('Photo download returned invalid content.');
   const declaredSize = Number(response.headers.get('content-length') || 0);
   if (declaredSize > MAX_PHOTO_BYTES) throw new Error('Photo is too large for a PDF.');
   const input = Buffer.from(await response.arrayBuffer());
@@ -30,6 +32,15 @@ async function pdfPhoto(url: string): Promise<PdfPhoto> {
   return { data: converted.data, width: converted.info.width, height: converted.info.height };
 }
 
+async function pdfPhotos(urls: string[]): Promise<PdfPhoto[]> {
+  const photos: PdfPhoto[] = [];
+  // Limit simultaneous image decoding so an eight-photo lesson cannot spike memory usage.
+  for (let index = 0; index < urls.length; index += 2) {
+    photos.push(...await Promise.all(urls.slice(index, index + 2).map(pdfPhoto)));
+  }
+  return photos;
+}
+
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
@@ -38,6 +49,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       const example = examples.find(item => item.id === id);
       if (example) lesson = example;
     } else {
+      const access = await viewerAccess();
+      if (!access.authorized) return Response.json({error: 'Sign in with an approved student account to download these notes.'}, {status: 401, headers: {'Cache-Control': 'no-store'}});
       if (!validId(id)) return Response.json({ error: 'Invalid lesson.' }, { status: 400 });
       const doc = await firestore().collection('lessons').doc(id).get();
       if (doc.exists) {
@@ -53,7 +66,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       if (!imagePath(url, cloudName)) throw new Error('Lesson contains an invalid photo.');
       return url;
     });
-    const photos = await Promise.all(imageUrls.map(pdfPhoto));
+    const photos = await pdfPhotos(imageUrls);
     const pdf = createLessonPdf(lesson.title, photos);
     const filename = lessonPdfFilename(lesson.title, lesson.date);
     return new Response(new Uint8Array(pdf).buffer, {

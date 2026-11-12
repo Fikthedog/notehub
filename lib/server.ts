@@ -2,7 +2,10 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { adminAuth } from './firebase-admin';
 import { allowedTeacher } from './security';
+import {verifiedGoogleEmail} from './google-identity.mjs';
 import { photoStorageConfigured } from './cloudinary';
+import {getAccessPolicy} from './access';
+import {approvedStudent} from './access-policy';
 
 export const SESSION_COOKIE = 'notehub_firebase_session';
 export const SESSION_SECONDS = 60 * 60 * 24 * 5;
@@ -20,14 +23,24 @@ export function sameOrigin(req: Request) {
   if (!host || !['http', 'https'].includes(protocol)) return false;
   return req.headers.get('origin') === `${protocol}://${host}`;
 }
-export async function teacher() {
+export async function sessionUser() {
   if (!configured()) return null;
   const session = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!session) return null;
   try {
-    const claims = await adminAuth().verifySessionCookie(session, true);
-    return allowedTeacher(claims, process.env.TEACHER_EMAIL) ? claims : null;
+    return await adminAuth().verifySessionCookie(session, true);
   } catch { return null; }
+}
+export async function teacher() {
+  const claims = await sessionUser();
+  return claims && allowedTeacher(claims, process.env.TEACHER_EMAIL) ? claims : null;
+}
+export async function viewerAccess() {
+  if (!configured()) return {authorized: true, publicAccess: true, teacher: false, user: null, email: null, policy: {publicAccess: true, allowedEmails: []}};
+  const [policy, user] = await Promise.all([getAccessPolicy(), sessionUser()]);
+  const isTeacher = Boolean(user && allowedTeacher(user, process.env.TEACHER_EMAIL));
+  const authorized = policy.publicAccess || isTeacher || approvedStudent(user, policy);
+  return {authorized, publicAccess: policy.publicAccess, teacher: isTeacher, user, email: user ? verifiedGoogleEmail(user) : null, policy};
 }
 export function failure(error: unknown) {
   // Do not return SDK errors or service account details to browsers.

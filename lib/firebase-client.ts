@@ -9,7 +9,7 @@ const config = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-export async function signInTeacherWithGoogle() {
+export async function signInWithGoogle(role: 'teacher' | 'viewer' = 'viewer'): Promise<{teacher: boolean; authorized: boolean}> {
   if (Object.values(config).some(value => !value)) {
     throw new Error('Firebase is not configured yet. Follow SETUP_FIREBASE.md to connect your classroom.');
   }
@@ -23,10 +23,11 @@ export async function signInTeacherWithGoogle() {
     const response = await fetch('/api/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken: await result.user.getIdToken(true) }),
+      body: JSON.stringify({ idToken: await result.user.getIdToken(true), role }),
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Could not sign in. Please try again.');
+    return {teacher: data.teacher === true, authorized: data.authorized === true};
   } finally {
     // Keep only the server's HttpOnly session, not a persistent Firebase browser login.
     await signOut(auth);

@@ -2,6 +2,7 @@
 
 import {Bell, BellRing} from 'lucide-react';
 import {useEffect, useState} from 'react';
+import {type Locale, translate} from '@/lib/i18n';
 
 function applicationServerKey(value: string) {
   const padding = '='.repeat((4 - value.length % 4) % 4);
@@ -9,7 +10,7 @@ function applicationServerKey(value: string) {
   return Uint8Array.from(bytes, character => character.charCodeAt(0));
 }
 
-export default function NotificationToggle({notify}: {notify: (message: string) => void}) {
+export default function NotificationToggle({notify, locale}: {notify: (message: string) => void; locale: Locale}) {
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
   const [publicKey, setPublicKey] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,32 +28,33 @@ export default function NotificationToggle({notify}: {notify: (message: string) 
   }, [supported]);
 
   async function toggle() {
-    if (!supported) { notify('This browser does not support notifications.'); return; }
-    if (!publicKey && !subscription) { notify('Notifications are not configured yet.'); return; }
+    if (!supported) { notify(translate(locale, 'notificationsUnsupported')); return; }
+    if (!publicKey && !subscription) { notify(translate(locale, 'notificationsUnconfigured')); return; }
     setBusy(true);
     try {
       if (subscription) {
-        await fetch('/api/notifications', {method: 'DELETE', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({endpoint: subscription.endpoint})});
+        const response = await fetch('/api/notifications', {method: 'DELETE', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({endpoint: subscription.endpoint})});
+        if (!response.ok) throw new Error();
         await subscription.unsubscribe();
         setSubscription(null);
-        notify('Lesson notifications turned off.');
+        notify(translate(locale, 'notificationsOff'));
         return;
       }
       const permission = await Notification.requestPermission();
-      if (permission !== 'granted') { notify('Allow notifications in your browser to get lesson alerts.'); return; }
+      if (permission !== 'granted') { notify(translate(locale, 'notificationPermission')); return; }
       const registration = await navigator.serviceWorker.ready;
       const next = await registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: applicationServerKey(publicKey)});
       const response = await fetch('/api/notifications', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(next)});
       if (!response.ok) { await next.unsubscribe(); throw new Error(); }
       setSubscription(next);
-      notify('You’ll be notified when new notes are published.');
-    } catch { notify('Could not update notifications. Please try again.'); }
+      notify(translate(locale, 'notificationsOn'));
+    } catch { notify(translate(locale, 'notificationsError')); }
     finally { setBusy(false); }
   }
 
   const active = Boolean(subscription);
-  return <button className={active ? 'notification-toggle active' : 'notification-toggle'} onClick={toggle} disabled={busy} aria-pressed={active} title={active ? 'Turn off lesson notifications' : 'Notify me about new notes'}>
+  return <button className={active ? 'notification-toggle active' : 'notification-toggle'} onClick={toggle} disabled={busy} aria-pressed={active} title={translate(locale, active ? 'turnOffNotifications' : 'notifyAboutNotes')}>
     {active ? <BellRing size={17}/> : <Bell size={17}/>}
-    <span>{busy ? 'Updating…' : active ? 'Alerts on' : 'Notify me'}</span>
+    <span>{translate(locale, busy ? 'updating' : active ? 'alertsOn' : 'notifyMe')}</span>
   </button>;
 }

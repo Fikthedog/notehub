@@ -2,6 +2,7 @@
 
 import {Moon, Sun} from 'lucide-react';
 import {useEffect, useState} from 'react';
+import {type Locale, translate} from '@/lib/i18n';
 
 type Theme = 'light' | 'dark';
 
@@ -10,7 +11,7 @@ function currentTheme(): Theme {
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 }
 
-export default function ThemeToggle() {
+export default function ThemeToggle({locale}: {locale: Locale}) {
   const [theme, setTheme] = useState<Theme>('light');
 
   useEffect(() => setTheme(currentTheme()), []);
@@ -24,8 +25,9 @@ export default function ThemeToggle() {
   }
 
   const dark = theme === 'dark';
-  return <button className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${dark ? 'light' : 'dark'} mode`} title={`Switch to ${dark ? 'light' : 'dark'} mode`}>
+  const label = translate(locale, dark ? 'switchLight' : 'switchDark');
+  return <button className="theme-toggle" onClick={toggleTheme} aria-label={label} title={label}>
     {dark ? <Sun size={17}/> : <Moon size={17}/>}
-    <span>{dark ? 'Light' : 'Dark'}</span>
+    <span>{translate(locale, dark ? 'light' : 'dark')}</span>
   </button>;
 }

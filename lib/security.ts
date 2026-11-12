@@ -1,14 +1,13 @@
 import { isCurriculumLesson } from './curriculum.mjs';
+import { verifiedGoogleEmail } from './google-identity.mjs';
 /** Shared authorization and input checks. No credentials or Firebase SDK imports. */
 export function allowedTeacher(
   claims: { email?: string; email_verified?: boolean; firebase?: { sign_in_provider?: string } },
   teacherEmails: string | undefined,
 ): boolean {
   const approved = (teacherEmails ?? '').split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
-  return approved.length > 0 &&
-    claims.email_verified === true &&
-    claims.firebase?.sign_in_provider === 'google.com' &&
-    typeof claims.email === 'string' && approved.includes(claims.email.toLowerCase());
+  const email = verifiedGoogleEmail(claims);
+  return approved.length > 0 && email !== null && approved.includes(email);
 }
 
 export const validId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
@@ -22,8 +21,18 @@ export function imagePath(value: unknown, cloudName: string): string | null {
   return match && validId(match[2]) ? match[1] : null;
 }
 
-export function canAttachUpload(record: { url?: string; owner?: string; lessonId?: string } | undefined, uid: string, url: string): boolean {
-  return Boolean(record && record.owner === uid && record.url === url && !record.lessonId);
+type UploadReceipt = { url?: string; owner?: string; lessonId?: string; cleanupPending?: boolean };
+
+export function canAttachUpload(record: unknown, uid: string, url: string): boolean {
+  if (!record || typeof record !== 'object') return false;
+  const receipt = record as UploadReceipt;
+  return receipt.owner === uid && receipt.url === url && !receipt.lessonId && !receipt.cleanupPending;
+}
+
+export function canDiscardUpload(record: unknown, uid: string, url: string): boolean {
+  if (!record || typeof record !== 'object') return false;
+  const receipt = record as UploadReceipt;
+  return receipt.owner === uid && receipt.url === url && !receipt.lessonId;
 }
 
 /** Normalizes an optional teacher-authored plain-text summary. Undefined means invalid input. */

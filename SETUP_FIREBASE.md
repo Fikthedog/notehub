@@ -69,7 +69,7 @@ The current workspace already has the four public web settings. For a fresh copy
 
 Firebase's `storageBucket` value is not used. Photo storage is Cloudinary.
 
-Set `TEACHER_EMAIL` to the comma-separated list of approved Google emails. Both accounts can publish and delete lessons; other Google accounts are denied teacher sessions even if Google sign-in succeeds. Students need no accounts.
+Set `TEACHER_EMAIL` to the comma-separated list of approved teacher Google emails. These accounts can publish and delete lessons and manage classroom access; student accounts never receive teacher permissions. The teacher can keep the archive public or require students to sign in with Google emails approved in Notehub’s Access settings.
 
 For local testing use **http://localhost:3000**. Under **Firebase Authentication → Settings → Authorized domains**, ensure `localhost` and the final Vercel hostname are authorized. Use bare hostnames in this console list, without protocols, paths, or ports. `firebase.json` includes the Google provider settings for the current project; update the authorized domains when the production URL is known.
 
@@ -84,7 +84,10 @@ npm run firebase:check
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), choose **Teacher access → Continue with Google**, and use an approved account. Publish a small board photo. Then open the library in a private window without signing in: the lesson and image should load, while publishing/deleting must require teacher access.
+Open [http://localhost:3000](http://localhost:3000), choose **Teacher access → Continue with Google**, and use an approved account. Publish a small board photo. Open **Access settings** and test both modes:
+
+- With public access on, a private window should load the lesson without signing in.
+- With public access off, the private window should require Google sign-in. An email in the approved-student list should load notes but must not be able to publish, delete, or manage access. An unlisted email must be denied.
 
 Also test Google sign-in with a different account; it must be denied teacher access. Teacher sessions last five days. Sign-out is available on desktop and mobile.
 
@@ -101,11 +104,19 @@ Also test Google sign-in with a different account; it must be denied teacher acc
 
 Environment changes require a redeploy. Public Firebase values are embedded during the build. Keep Vercel within the free plan's limits and eligibility requirements; do not add paid services automatically.
 
+## How classroom access works
+
+The teacher controls access inside Notehub. If **Allow anyone with the link** is on, the lesson archive can be viewed without an account. If it is off, every lesson, board-photo proxy, PDF, and new-notes notification is checked against the current approved-student email list on the server. Removing an email blocks that account’s future requests even if its session cookie has not expired. Teacher authorization still comes only from `TEACHER_EMAIL`.
+
+The allowlist is stored in the server-only Firestore `settings/access` document. Firestore browser access remains denied. Student emails are not returned to other students or anonymous visitors.
+
+No web access control can retract information that was already delivered. A student may retain screenshots, downloaded PDFs, browser-cached data, or old direct photo URLs received before this access-control version. Changing the policy protects future Notehub requests but cannot erase those copies.
+
 ## How photo access works
 
-The Next.js server checks teacher Google identity and the approved email list before accepting images. It uploads through Cloudinary's authenticated API and stores an ownership receipt in Firestore. Lesson publication checks those receipts atomically, rejects other teachers' uploads, and prevents a photo being reused by two lessons. Cloudinary secrets never reach students.
+The Next.js server checks teacher Google identity before accepting images. It uploads through Cloudinary's authenticated API and stores an ownership receipt in Firestore. Lesson publication checks those receipts atomically, rejects other teachers' uploads, and prevents a photo being reused by two lessons. Students receive access-checked `/api/photos/...` URLs instead of new direct Cloudinary URLs. Cloudinary secrets never reach students.
 
-Photos and lesson text are public to people with their URLs. This setup does not restrict reading to enrolled students. Bookmarks stay in the student's browser. Interrupted uploads can leave unused Cloudinary images and upload receipts; clean them up if needed. Deleting a lesson requests image deletion and CDN invalidation, but does not erase copies already downloaded elsewhere.
+Bookmarks stay in the student's browser. Deleting a lesson requests image deletion and CDN invalidation, but does not erase copies already downloaded elsewhere.
 
 ## Maintain the Firebase rules
 
