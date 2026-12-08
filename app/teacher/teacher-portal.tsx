@@ -15,6 +15,8 @@ import AccessSettings from '../access-settings';
 import AccessibilityControls from '../accessibility-controls';
 import StudyGuideManager from '../study-guide-manager';
 import ThemeToggle from '../theme-toggle';
+import AISettings from '../ai-settings';
+import PracticeProblemManager from '../practice-problem-manager';
 
 const today = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
 const dateLabel = (date: string, locale: Locale) => new Date(`${date}T12:00:00`).toLocaleDateString(locale === 'es' ? 'es-US' : 'en-US', {month: 'short', day: 'numeric', year: 'numeric'});
@@ -228,6 +230,8 @@ export default function TeacherPortal({authenticated, configured, email}: {authe
         <form className="create-classroom-form" onSubmit={createNewClassroom}><label htmlFor="new-classroom-name">{tr('newClassroomName')}</label><div><input id="new-classroom-name" value={newClassroomName} onChange={event => setNewClassroomName(event.target.value)} maxLength={80} placeholder={tr('newClassroomPlaceholder')}/><button className="secondary-button" disabled={busy || !newClassroomName.trim()}><Plus size={16}/>{busy ? tr('creatingClassroom') : tr('createClassroom')}</button></div></form>
       </section>
 
+      <AISettings locale={locale} notify={notify}/>
+
       <div className="teacher-dashboard">
         <section className="teacher-panel upload-panel" aria-labelledby="upload-title">
           <div className="teacher-panel-heading"><span className="teacher-panel-icon"><UploadCloud size={21}/></span><div><span className="eyebrow">{tr('addLesson')}</span><h2 id="upload-title">{tr('addCalculusNotes')}</h2><p>{tr('uploadIntro')}</p></div></div>
@@ -261,8 +265,9 @@ export default function TeacherPortal({authenticated, configured, email}: {authe
         <div className="teacher-panel-heading"><span className="teacher-panel-icon"><BookOpen size={21}/></span><div><span className="eyebrow">{activeClassroom?.name || tr('publishedLessons')}</span><h2 id="published-title">{tr('publishedLibrary')}</h2><p>{tr('publishedLibraryIntro')}</p></div><span className="published-count">{String(classroomLessons.length).padStart(2, '0')}</span></div>
         {loadingLessons ? <div className="settings-loading" role="status">{tr('gatheringNotes')}</div> : classroomLessons.length === 0 ? <p className="teacher-empty">{tr('noPublishedLessons')}</p> : <div className="teacher-lesson-list">{classroomLessons.map(lesson => <article key={lesson.id}>
           <div className="teacher-lesson-thumb"><img src={lesson.images[0]} alt=""/></div>
-          <div className="teacher-lesson-copy"><span>{findCurriculumLesson(lesson.curriculumLesson)?.label || tr('calculus')} · {dateLabel(lesson.date, locale)}</span><h3>{lesson.title}</h3><small>{lesson.images.length} {lesson.images.length === 1 ? tr('photoSingular') : tr('photoPlural')}</small></div>
+          <div className="teacher-lesson-copy"><span>{lesson.unitName || findCurriculumLesson(lesson.curriculumLesson)?.label || tr('calculus')} · {dateLabel(lesson.date, locale)}</span><h3>{lesson.title}</h3><small>{lesson.images.length} {lesson.images.length === 1 ? tr('photoSingular') : tr('photoPlural')}</small></div>
           <div className="teacher-lesson-actions"><a href={`/?classroom=${encodeURIComponent(activeClassroomId)}&open=${encodeURIComponent(lesson.id)}`}><ArrowUpRight size={15}/>{tr('viewInArchive')}</a>{confirmDelete === lesson.id ? <><button className="delete-button" onClick={() => remove(lesson)} disabled={busy}>{busy ? tr('deleting') : tr('deleteLesson')}</button><button className="secondary-button compact" onClick={() => setConfirmDelete('')}>{tr('keepLesson')}</button></> : <button className="delete-button icon-delete" onClick={() => setConfirmDelete(lesson.id)} aria-label={`${tr('deleteLesson')}: ${lesson.title}`}><Trash2 size={16}/></button>}</div>
+          <PracticeProblemManager lesson={lesson} locale={locale} notify={notify}/>
         </article>)}</div>}
       </section>
     </main>

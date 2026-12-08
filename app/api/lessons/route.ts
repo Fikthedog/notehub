@@ -21,7 +21,7 @@ export async function GET() {
       const classroomId = classroomForLesson(data.classroomId);
       if (!classroomIds.has(classroomId)) return [];
       const images = Array.isArray(data.images) ? data.images.map(url => imagePath(url, cloudName)).filter((path): path is string => path !== null).map(path => `/api/photos/${path.slice(8)}`) : [];
-      return [{ id: doc.id, title: data.title, topic: data.topic, curriculumLesson: data.curriculumLesson ?? null, classroomId, date: data.date, description: data.description, keyIdeas: data.keyIdeas ?? '', keyIdeasSource: data.keyIdeasSource ?? null, images, created_at: data.created_at }];
+      return [{ id: doc.id, title: data.title, topic: data.topic, unitName: data.unitName ?? '', curriculumLesson: data.curriculumLesson ?? null, classroomId, date: data.date, description: data.description, keyIdeas: data.keyIdeas ?? '', keyIdeasSource: data.keyIdeasSource ?? null, images, created_at: data.created_at }];
     }).sort((a, b) =>
       String(b.date ?? '').localeCompare(String(a.date ?? '')) ||
       String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))
